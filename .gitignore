@@ -1,21 +1,3 @@
-# ---- Python ----
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-build/
-dist/
-.venv/
-venv/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.hypothesis/
-.coverage
-.coverage.*
-htmlcov/
-.ipynb_checkpoints/
-
 # ---- Models / weights (never commit) ----
 models/
 *.safetensors
@@ -30,9 +12,17 @@ models/
 *.npz
 *.npy
 
-# ---- Generated artifacts ----
+# ---- C++ / CUDA build & profiling artifacts ----
+build/
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
+compile_commands.json
+.cache/
+*.out
 *.o
 *.obj
+*.d
 *.a
 *.so
 *.dylib
@@ -41,10 +31,6 @@ models/
 *.cubin
 *.fatbin
 *.cu.o
-CMakeCache.txt
-CMakeFiles/
-cmake-build-*/
-compile_commands.json
 *.nsys-rep
 *.ncu-rep
 *.sqlite
