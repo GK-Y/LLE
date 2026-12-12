@@ -35,6 +35,8 @@ compile_commands.json
 *.ncu-rep
 *.sqlite
 *.log
+core
+core.*
 
 # ---- Local scratch ----
 out/
@@ -46,10 +48,18 @@ benchmarks/results/
 .env
 .env.*
 
-# ---- Editors / OS ----
+# ---- Editors / LSP / OS ----
+.clangd
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
 *.swp
+*.swo
+*.swn
 *~
+
+# ---- Python ----
+.venv/
+__pycache__/
+*.py[cod]
