@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <cstdlib>
+#include <cstring>
 #include <ios>
 #include <iostream>
 #include <fstream>
@@ -68,7 +69,15 @@ enum ggml_type: uint32_t {
     GGML_TYPE_COUNT   = 44,
 };
 
-std::string read_gguf_string(std::ifstream &file);
+//NOTE: should prolly merge read_gguf_string into read_value similar to skip_buffer template 
+std::string read_gguf_string(std::ifstream &file){
+  uint64_t len = 0;
+  file.read(reinterpret_cast<char*>(&len), sizeof(len));
+
+  std::string gguf_string(len,'\0'); 
+  file.read(gguf_string.data(), len);
+  return gguf_string;
+}
 
 enum gguf_metadata_value_type: uint32_t {
     // The value is a 8-bit unsigned integer.
@@ -235,17 +244,6 @@ int main(){
     tensor_info.push_back(read_tensor_info(model_weights));
   }
 
-  int c = 0;
-  for(const auto &t : tensor_info){
-    if (c) break;
-    std::cout << t.name << " | dims: [";
-    for(size_t d = 0; d < t.dimensions.size(); d++){
-      std::cout << t.dimensions[d] << (d + 1 < t.dimensions.size() ? ", " : "");
-    }
-    std::cout << "] | type: " << t.type << " | offset: " << t.offset << "\n";
-    c = 1;
-  }
-
   //now there is going to be certain amount of bytes which is padding 
   //and in this case would be 32 byte so find current posiotn then modulo and ferrminder to see by how much to move to find actual tensor data 
   
@@ -258,7 +256,6 @@ int main(){
 
   //the start position is a mulitple of ALIGNMENT
   uint64_t tensor_data_start = ALIGNMENT * ((cur_stream_pos + ALIGNMENT - 1)/ALIGNMENT);
-  model_weights.seekg(tensor_data_start,std::ios_base::beg);
 
   model_weights.seekg(0,std::ios_base::end);
   uint64_t tensor_data_end = model_weights.tellg();
@@ -278,23 +275,39 @@ int main(){
 
   CUDA_CHECK(cudaMemcpy(d_tensors, h_tensors.data(), tensor_data_buffer, cudaMemcpyHostToDevice));
 
-  //now we have an index of each tensor position in the host
+  //now we have an index of each tensor position in the tensor info struct 
   //thx to gguf_offset all we have to do is add the offset 
   for(auto &t: tensor_info){
     t.d_tensor_pos = d_tensors + t.offset;
   }
+
+  for (const auto &t : tensor_info) {
+    if (t.type == GGML_TYPE_F32) {
+      constexpr int check = 5;
+
+      std::vector<float> from_gpu(check);
+      CUDA_CHECK(cudaMemcpy(from_gpu.data(), t.d_tensor_pos,
+                            sizeof(float) * check, cudaMemcpyDeviceToHost));
+
+      std::vector<float> from_cpu(check);
+      std::memcpy(from_cpu.data(), h_tensors.data() + t.offset,
+                  sizeof(float) * check);
+
+      std::cout << "Checking F32 tensor: " << t.name << "\n";
+      std::cout << "GPU: ";
+      for (float v : from_gpu) std::cout << v << " ";
+      std::cout << "\nCPU: ";
+      for (float v : from_cpu) std::cout << v << " ";
+      std::cout << "\n";
+      break;
+    }
+  }
+
+
+
 
   CUDA_CHECK(cudaFree(d_tensors));
 
   return 0;
 }
 
-//NOTE: should prolly merge read_gguf_string into read_value similar to skip_buffer template 
-std::string read_gguf_string(std::ifstream &file){
-  uint64_t len = 0;
-  file.read(reinterpret_cast<char*>(&len), sizeof(len));
-
-  std::string gguf_string(len,'\0'); 
-  file.read(gguf_string.data(), len);
-  return gguf_string;
-}
