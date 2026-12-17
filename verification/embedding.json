@@ -1,0 +1,28 @@
+{
+  "prompt": "Hello There",
+  "token_ids": [
+    35808,
+    1978
+  ],
+  "stages": {
+    "model.embed_tokens": {
+      "in": {
+        "file": "model_embed_tokens_in.bin",
+        "shape": [
+          1,
+          2
+        ],
+        "dtype": "float32"
+      },
+      "out": {
+        "file": "model_embed_tokens_out.bin",
+        "shape": [
+          1,
+          2,
+          2048
+        ],
+        "dtype": "float32"
+      }
+    }
+  }
+}
