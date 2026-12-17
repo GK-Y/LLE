@@ -211,15 +211,20 @@ gguf_tensor_info_t read_tensor_info(std::ifstream &file){
   return tensor_info;
 }
 
-int main(){
+struct loaded_tensor_package{
+  std::vector<gguf_tensor_info_t>tensor_info;
+  uint8_t* d_tensors;
+};
 
-  std::string file_path = "../../models/LFM3-1.7B-F16.gguf";
+loaded_tensor_package load_tensors(std::string file_path){
+
+  // std::string file_path = "../../models/LFM3-1.7B-F16.gguf";
  
   std::ifstream model_weights(file_path,std::ios::binary);
 
   if(!model_weights){
-    std::cerr<<"Model weights file inable to open.";
-    return 1;
+    std::cerr<<"Model weights file unable to open.";
+    exit(1);
   }
 
   //header: magic (4B) + version (4B) + tensor_count (8B) + metadata_kv_count (8B)
@@ -249,7 +254,7 @@ int main(){
   
   if (!model_weights) {
     std::cerr << "Error reading GGUF header/tensor info.\n";
-    return 1;
+    exit(1);
   }
 
   uint64_t cur_stream_pos = model_weights.tellg();
@@ -267,7 +272,7 @@ int main(){
   std::vector<uint8_t> h_tensors(tensor_data_buffer);
   if (!model_weights.read(reinterpret_cast<char*>(h_tensors.data()), tensor_data_buffer)) {
     std::cerr << "Failed to read tensor data blob.\n";
-    return 1;
+    exit(1);
   }
 
   uint8_t* d_tensors = nullptr;
@@ -281,33 +286,9 @@ int main(){
     t.d_tensor_pos = d_tensors + t.offset;
   }
 
-  for (const auto &t : tensor_info) {
-    if (t.type == GGML_TYPE_F32) {
-      constexpr int check = 5;
+  std::cout<<"Succesfully Loaded the weights.\n";
 
-      std::vector<float> from_gpu(check);
-      CUDA_CHECK(cudaMemcpy(from_gpu.data(), t.d_tensor_pos,
-                            sizeof(float) * check, cudaMemcpyDeviceToHost));
+  return {tensor_info,d_tensors};
 
-      std::vector<float> from_cpu(check);
-      std::memcpy(from_cpu.data(), h_tensors.data() + t.offset,
-                  sizeof(float) * check);
-
-      std::cout << "Checking F32 tensor: " << t.name << "\n";
-      std::cout << "GPU: ";
-      for (float v : from_gpu) std::cout << v << " ";
-      std::cout << "\nCPU: ";
-      for (float v : from_cpu) std::cout << v << " ";
-      std::cout << "\n";
-      break;
-    }
-  }
-
-
-
-
-  CUDA_CHECK(cudaFree(d_tensors));
-
-  return 0;
 }
 
