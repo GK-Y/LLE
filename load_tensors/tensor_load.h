@@ -212,8 +212,11 @@ gguf_tensor_info_t read_tensor_info(std::ifstream &file){
   return tensor_info;
 }
 
+//definign a type for tensor_mapping 
+using TensorMap = std::unordered_map<std::string, gguf_tensor_info_t>;
+
 struct loaded_tensor_package{
-  std::unordered_map<std::string, gguf_tensor_info_t>tensor_info;
+  TensorMap tensor_info;
   uint8_t* d_tensors;
 };
 
@@ -244,10 +247,11 @@ loaded_tensor_package load_tensors(std::string file_path){
   //now to read tensor info
   //alignmnet is 32 byte so need current cursor pos and find the next 32 multiple 
   // std::vector<gguf_tensor_info_t> tensor_info;
-  std::unordered_map<std::string, gguf_tensor_info_t> tensor_info;
+  TensorMap tensor_info;
 
   for(uint64_t i = 0; i<tensor_count; i++){
-    tensor_info[read_gguf_string(model_weights)] = read_tensor_info(model_weights);
+    std::string tensor_name = read_gguf_string(model_weights);
+    tensor_info[tensor_name] = read_tensor_info(model_weights);
   }
 
   //now there is going to be certain amount of bytes which is padding 
