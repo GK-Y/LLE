@@ -8,6 +8,7 @@
 #include <memory>
 #include <string>
 #include <sys/types.h>
+#include <unordered_map>
 #include <vector>
 #include <cuda_runtime.h>
 
@@ -189,7 +190,8 @@ void skip_metadata_kv_entry(std::ifstream &file) {
 }
 
 struct gguf_tensor_info_t {
-  std::string name;
+  //it is better to read the string separately to make it an unordered_map
+  // std::string name;
   // uint32_t n_dimensions; //number of dimensions actually wew dont need to store this we can just use it to read dimensions and then just walk it as dimesnions is a vector whose size gives ndim 
   std::vector<uint64_t> dimensions;//number of ele in each dim size(dimensions) = n_dimensions
   ggml_type type;
@@ -200,7 +202,6 @@ struct gguf_tensor_info_t {
 gguf_tensor_info_t read_tensor_info(std::ifstream &file){
   gguf_tensor_info_t tensor_info;
 
-  tensor_info.name = read_gguf_string(file);
   uint32_t n_dimensions = read_value<uint32_t>(file);
   
   tensor_info.dimensions.resize(n_dimensions);
@@ -212,7 +213,7 @@ gguf_tensor_info_t read_tensor_info(std::ifstream &file){
 }
 
 struct loaded_tensor_package{
-  std::vector<gguf_tensor_info_t>tensor_info;
+  std::unordered_map<std::string, gguf_tensor_info_t>tensor_info;
   uint8_t* d_tensors;
 };
 
@@ -242,11 +243,11 @@ loaded_tensor_package load_tensors(std::string file_path){
 
   //now to read tensor info
   //alignmnet is 32 byte so need current cursor pos and find the next 32 multiple 
-  std::vector<gguf_tensor_info_t> tensor_info;
-  tensor_info.reserve(tensor_count); //rather than push back allocating once it reached capacity allocate the known amount aka the chunk amount at once 
+  // std::vector<gguf_tensor_info_t> tensor_info;
+  std::unordered_map<std::string, gguf_tensor_info_t> tensor_info;
 
   for(uint64_t i = 0; i<tensor_count; i++){
-    tensor_info.push_back(read_tensor_info(model_weights));
+    tensor_info[read_gguf_string(model_weights)] = read_tensor_info(model_weights);
   }
 
   //now there is going to be certain amount of bytes which is padding 
@@ -283,7 +284,7 @@ loaded_tensor_package load_tensors(std::string file_path){
   //now we have an index of each tensor position in the tensor info struct 
   //thx to gguf_offset all we have to do is add the offset 
   for(auto &t: tensor_info){
-    t.d_tensor_pos = d_tensors + t.offset;
+    t.second.d_tensor_pos = d_tensors + t.second.offset;
   }
 
   std::cout<<"Succesfully Loaded the weights.\n";
