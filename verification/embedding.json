@@ -1,13 +1,15 @@
 {
+  "dtype": "float16",
   "prompt": "Hello There",
   "token_ids": [
     35808,
     1978
   ],
   "stages": {
-    "model.embed_tokens": {
+    "token_embd": {
+      "hf_name": "model.embed_tokens",
       "in": {
-        "file": "model_embed_tokens_in.bin",
+        "file": "token_embd_in.bin",
         "shape": [
           1,
           2
@@ -15,7 +17,7 @@
         "dtype": "float32"
       },
       "out": {
-        "file": "model_embed_tokens_out.bin",
+        "file": "token_embd_out.bin",
         "shape": [
           1,
           2,
