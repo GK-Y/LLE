@@ -1,3 +1,5 @@
+#pragma once
+
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
@@ -71,7 +73,7 @@ enum ggml_type: uint32_t {
 };
 
 //NOTE: should prolly merge read_gguf_string into read_value similar to skip_buffer template 
-std::string read_gguf_string(std::ifstream &file){
+inline std::string read_gguf_string(std::ifstream &file){
   uint64_t len = 0;
   file.read(reinterpret_cast<char*>(&len), sizeof(len));
 
@@ -135,7 +137,7 @@ void skip_buffer(std::ifstream &file, uint64_t buffer_size = 0){
 
 //NOTE: for now i am not implementing nested array skip will do that later not needed for lfm3 
 //NOTE: also not reading the general.alignment for now as it is default 32 bytes for lfm3 gguf 
-void skip_metadata_kv_entry(std::ifstream &file) { 
+inline void skip_metadata_kv_entry(std::ifstream &file) { 
   //skipping key -> read len and then skip by len
   skip_buffer<true>(file);
 
@@ -199,7 +201,7 @@ struct gguf_tensor_info_t {
   void* d_tensor_pos = nullptr;
 };
 
-gguf_tensor_info_t read_tensor_info(std::ifstream &file){
+inline gguf_tensor_info_t read_tensor_info(std::ifstream &file){
   gguf_tensor_info_t tensor_info;
 
   uint32_t n_dimensions = read_value<uint32_t>(file);
@@ -220,7 +222,7 @@ struct loaded_tensor_package{
   uint8_t* d_tensors;
 };
 
-loaded_tensor_package load_tensors(std::string file_path){
+inline loaded_tensor_package load_tensors(const std::string &file_path){
 
   // std::string file_path = "../../models/LFM3-1.7B-F16.gguf";
  
