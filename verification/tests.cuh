@@ -44,7 +44,7 @@ inline void test_embedding(const TensorMap& tensor_info) {
   CUDA_CHECK(cudaFree(d_token));
 
   // checking the results
-  // TODO: make a simple helper function for verification next time
+  // TODO: make a simple helper function for verification next time so reading th e.json and all 
   std::string verification_file = "verification/model_embed_tokens_out.bin";
   std::ifstream token_vec_file(verification_file, std::ios::binary);
   if (!token_vec_file) {
@@ -56,11 +56,11 @@ inline void test_embedding(const TensorMap& tensor_info) {
   token_vec_file.read(reinterpret_cast<char*>(verifier_token_vec.data()),
                       verifier_token_vec.size() * sizeof(float));
 
-  std::cout << "\njson returned:\n";
+  std::cout << "\nVerification returned:\n";
   for (int i = 0; i < 5; i++) {
     std::cout << verifier_token_vec[i] << ",";
   }
-  std::cout << "\program returned:\n";
+  std::cout << "\nGPU embedding returned:\n";
   for (int i = 0; i < 5; i++) {
     std::cout << __half2float(h_token_vec[i]) << ",";
   }
