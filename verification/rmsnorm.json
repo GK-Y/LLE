@@ -1,0 +1,31 @@
+{
+  "dtype": "float16",
+  "prompt": "Hello There",
+  "token_ids": [
+    35808,
+    1978
+  ],
+  "stages": {
+    "blk.0.attn_norm": {
+      "hf_name": "model.layers.0.operator_norm",
+      "in": {
+        "file": "blk_0_attn_norm_in.bin",
+        "shape": [
+          1,
+          2,
+          2048
+        ],
+        "dtype": "float32"
+      },
+      "out": {
+        "file": "blk_0_attn_norm_out.bin",
+        "shape": [
+          1,
+          2,
+          2048
+        ],
+        "dtype": "float32"
+      }
+    }
+  }
+}
