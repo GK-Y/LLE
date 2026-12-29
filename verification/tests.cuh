@@ -63,11 +63,11 @@ void verify_tensors(std::string out_bin, int buffer, dtype* d_tensor){
   CUDA_CHECK(cudaMemcpy(h_tensor.data(), d_tensor, buffer * sizeof(dtype), cudaMemcpyDeviceToHost));
 
   std::cout << "\n===verification===\n";
-  std::cout << "\nExpected return:\n";
+  std::cout << "\nExpected (first 5 elements):\n";
   for (int i = 0; i < 5; i++) {
     std::cout << op_vec[i] << ",";
   }
-  std::cout << "\nDevice returned:\n";
+  std::cout << "\nDevice (first 5 elements):\n";
   for (int i = 0; i < 5; i++) {
     std::cout << static_cast<float>(h_tensor[i]) << ",";
   }
@@ -77,7 +77,7 @@ void verify_tensors(std::string out_bin, int buffer, dtype* d_tensor){
     float err = std::fabs(static_cast<float>(h_tensor[i]) - op_vec[i]);
     max_err = std::max(max_err, err);
   }
-  std::cout << "\nmax_abs_err throughout: " << max_err << "\n";
+  std::cout << "\nmax_abs_err (all " << op_vec.size() << " elements): " << max_err << "\n";
 }
 
 inline void test_embedding(const TensorMap& tensor_info) {
@@ -93,7 +93,7 @@ inline void test_embedding(const TensorMap& tensor_info) {
   CUDA_CHECK(cudaMalloc(&d_token, out_elems * sizeof(__half)));
 
   launch_embedding(embed_weights, d_token_ids, seq_len, d_token);
-  std::cout << "===embedding finished===\n";
+  std::cout << "===embedding test finished===\n";
 
   verify_tensors<__half>("verification/token_embd_out.bin",
                          static_cast<int>(out_elems), d_token);
@@ -120,7 +120,7 @@ inline void test_RMSnorm(const TensorMap& tensor_info) {
   CUDA_CHECK(cudaMalloc(&d_out, static_cast<size_t>(buffer) * sizeof(__half)));
 
   launch_RMSnorm_kernel(static_cast<int>(seq_len), d_in, d_norm_w, d_out);
-  std::cout << "===RMSnorm finished===\n";
+  std::cout << "===RMSnorm test finished===\n";
 
   verify_tensors<__half>("verification/blk_0_attn_norm_out.bin", buffer, d_out);
 
