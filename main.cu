@@ -12,9 +12,13 @@ int main(int argc, char* argv[]) {
   const TensorMap& tensor_info = tensor_package.tensor_map;
 
   if (mode == "--tst" || mode == "all") {
-    std::string layer = argv[2];
-    if(layer == "embedding")
-    test_embedding(tensor_info);
+      if(argc >= 2)
+    {
+      std::string layer = argv[2];
+
+      if(layer == "embedding")
+      test_embedding(tensor_info);
+    }
   } else {
     std::cerr << "Unknown mode: " << mode << "\n";
   }
