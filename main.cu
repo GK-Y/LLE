@@ -12,8 +12,7 @@ int main(int argc, char* argv[]) {
   const TensorMap& tensor_info = tensor_package.tensor_map;
 
   if (mode == "--tst" || mode == "all") {
-      if(argc >= 2)
-    {
+      if (argc >= 3) {
       std::string layer = argv[2];
 
       if (layer == "embedding") {

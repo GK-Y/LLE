@@ -7,15 +7,7 @@
 #include<iostream>
 
 #include <cuda_runtime.h>
-#define CUDA_CHECK(call)                                                       \
-  do {                                                                         \
-    cudaError_t err = (call);                                                  \
-    if (err != cudaSuccess) {                                                  \
-      std::cerr << "CUDA error at " << __FILE__ << ":" << __LINE__             \
-                << " (" << #call << "): " << cudaGetErrorString(err) << "\n";  \
-      std::exit(EXIT_FAILURE);                                                 \
-    }                                                                          \
-  } while (0)
+#include "../load_tensors/tensor_load.h"
 
 constexpr const float HIDDEN_DIM = 2048.0f;
 constexpr const float norm_eps = 1e-5;
@@ -108,7 +100,7 @@ __global__ void RMSnorm_kernel(const __half* hidden_state, const float* rms_norm
   out8[offset] = big_chunk;
 }
 
-void launch_RMSnorm_kernel(int seq_len,const __half *hidden_state, const float *rms_norm_weight, __half *norm_state){
+inline void launch_RMSnorm_kernel(int seq_len,const __half *hidden_state, const float *rms_norm_weight, __half *norm_state){
   int num_blocks = seq_len;
   int threads_per_block = HIDDEN_DIM/packed_f16_per_f4; //each thread handles 8 fp16
   RMSnorm_kernel<<<num_blocks,threads_per_block>>>(hidden_state,rms_norm_weight,norm_state);
