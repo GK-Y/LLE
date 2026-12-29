@@ -1,21 +1,22 @@
 # LLE (Low Level Engine)
---- 
 
-An inference engine to run model locally on a 3050 RTX card with 6gb vram.
-Purpose is to learn: 
-How an inference engine works ? 
-How to do performance engineering and gpu systems ? 
-Understand the model and the model architecture ?
+An inference engine to run models locally on an RTX 3050 (6GB VRAM).
 
-Model: LFM3-1.7B (tri-hybrid: short conv + sliding/full attention)
-GPU(laptop): RTX 3050 6GB
-Stack: CUDA,Cpp,Python
+Purpose is to learn:
+- How an inference engine works
+- Performance engineering and GPU systems
+- Model internals and architecture
+
+Specs:
+- Model: LFM3-1.7B (tri-hybrid: short conv + sliding/full attention)
+- GPU (laptop): RTX 3050 6GB
+- Stack: CUDA, C++, Python
 
 Progress:
-- [x] Breifly understanding model architecture
+- [x] Briefly understood the model architecture
 - [x] GGUF parser and loading weights to GPU
 - [x] Token embedding kernel
 - [x] Verification helper by comparing against HF code
 - [x] RMSNorm kernel
-- [ ] Convolution kernel 
+- [ ] Convolution
 - [ ] Makefile system
