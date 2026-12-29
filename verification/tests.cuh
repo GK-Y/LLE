@@ -13,6 +13,12 @@
 
 #include "../load_tensors/tensor_load.h"
 #include "../layer_operations/embedding.cuh"
+#include "../layer_operations/RMSnorm.cuh"
+
+
+//test parameters
+constexpr const uint32_t seq_len = 2; // Hello There -> [35808, 1978]
+
 
 template<typename dtype = float>
 dtype* load_test_input2device(std::string input_bin,int buffer){
@@ -56,6 +62,7 @@ void verify_tensors(std::string out_bin, int buffer, dtype* d_tensor){
   std::vector<dtype> h_tensor(static_cast<size_t>(buffer));
   CUDA_CHECK(cudaMemcpy(h_tensor.data(), d_tensor, buffer * sizeof(dtype), cudaMemcpyDeviceToHost));
 
+  std::cout << "\n===verification===\n";
   std::cout << "\nExpected return:\n";
   for (int i = 0; i < 5; i++) {
     std::cout << op_vec[i] << ",";
@@ -74,7 +81,7 @@ void verify_tensors(std::string out_bin, int buffer, dtype* d_tensor){
 }
 
 inline void test_embedding(const TensorMap& tensor_info) {
-  constexpr uint32_t seq_len = 2; // Hello There -> [35808, 1978]
+  std::cout << "\n===embedding test===\n";
   uint32_t* d_token_ids =
       load_test_input2device<uint32_t>("verification/token_embd_in.bin", seq_len);
 
@@ -94,4 +101,30 @@ inline void test_embedding(const TensorMap& tensor_info) {
   CUDA_CHECK(cudaDeviceSynchronize());
   CUDA_CHECK(cudaFree(d_token_ids));
   CUDA_CHECK(cudaFree(d_token));
+}
+
+
+inline void test_RMSnorm(const TensorMap& tensor_info) {
+  std::cout << "\n===RMSnorm test===\n";
+
+  const auto& norm_weights = tensor_info.at("blk.0.attn_norm.weight");
+  const float* d_norm_w = static_cast<const float*>(norm_weights.d_tensor_pos);
+  
+  int hidden_dim = static_cast<int>(norm_weights.dimensions[0]);
+  int buffer = static_cast<int>(seq_len) * hidden_dim;
+
+  __half* d_in =
+      load_test_input2device<__half>("verification/blk_0_attn_norm_in.bin", buffer);
+
+  __half* d_out = nullptr;
+  CUDA_CHECK(cudaMalloc(&d_out, static_cast<size_t>(buffer) * sizeof(__half)));
+
+  launch_RMSnorm_kernel(static_cast<int>(seq_len), d_in, d_norm_w, d_out);
+  std::cout << "===RMSnorm finished===\n";
+
+  verify_tensors<__half>("verification/blk_0_attn_norm_out.bin", buffer, d_out);
+
+  CUDA_CHECK(cudaDeviceSynchronize());
+  CUDA_CHECK(cudaFree(d_in));
+  CUDA_CHECK(cudaFree(d_out));
 }

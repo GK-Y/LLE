@@ -1,14 +1,22 @@
 #pragma once
 
 //all these are for type definitons
-#include <__clang_cuda_builtin_vars.h>
-#include <__clang_cuda_math.h>
-#include <__clang_cuda_runtime_wrapper.h>
 #include <cstddef>
 #include <cstdint>
 #include <cuda_fp16.h>
+#include<iostream>
 
 #include <cuda_runtime.h>
+#define CUDA_CHECK(call)                                                       \
+  do {                                                                         \
+    cudaError_t err = (call);                                                  \
+    if (err != cudaSuccess) {                                                  \
+      std::cerr << "CUDA error at " << __FILE__ << ":" << __LINE__             \
+                << " (" << #call << "): " << cudaGetErrorString(err) << "\n";  \
+      std::exit(EXIT_FAILURE);                                                 \
+    }                                                                          \
+  } while (0)
+
 constexpr const float HIDDEN_DIM = 2048.0f;
 constexpr const float norm_eps = 1e-5;
 constexpr const int packed_f16_per_f4 = 8; //128/16 = 8
@@ -33,7 +41,7 @@ __global__ void RMSnorm_kernel(const __half* hidden_state, const float* rms_norm
 
   //offset for each thread 
   int tid = threadIdx.x;
-  int warp_id = tid % warp_dim;
+  int warp_id = tid / warp_dim;
   // uint32_t vec_dim = HIDDEN_DIM / packed_f16_per_f4;
   uint32_t offset = blockIdx.x * blockDim.x + tid;
 
@@ -58,7 +66,7 @@ __global__ void RMSnorm_kernel(const __half* hidden_state, const float* rms_norm
   //warp shufl
   __syncwarp();
   for(int offset = 16; offset >0; offset/=2){
-    p_accumulate = __shfl_down_sync(FULL_MASK,p_accumulate,offset);
+    p_accumulate += __shfl_down_sync(FULL_MASK,p_accumulate,offset);
   }
   
   __shared__ float warp_sums[8];
@@ -100,11 +108,12 @@ __global__ void RMSnorm_kernel(const __half* hidden_state, const float* rms_norm
   out8[offset] = big_chunk;
 }
 
-
 void launch_RMSnorm_kernel(int seq_len,const __half *hidden_state, const float *rms_norm_weight, __half *norm_state){
   int num_blocks = seq_len;
   int threads_per_block = HIDDEN_DIM/packed_f16_per_f4; //each thread handles 8 fp16
-  RMSnorm_kernel<<<seq_len,threads_per_block>>>(hidden_state,rms_norm_weight,norm_state);
+  RMSnorm_kernel<<<num_blocks,threads_per_block>>>(hidden_state,rms_norm_weight,norm_state);
+  CUDA_CHECK(cudaGetLastError()); //kernels cannot be wrapped in cudacheck so we rather catch them right after launching them
+
 }
 
 //blk.0.attn_norm  model.layers.0.operator_norm   Lfm3RMSNorm

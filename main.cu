@@ -16,8 +16,11 @@ int main(int argc, char* argv[]) {
     {
       std::string layer = argv[2];
 
-      if(layer == "embedding")
-      test_embedding(tensor_info);
+      if (layer == "embedding") {
+        test_embedding(tensor_info);
+      } else if (layer == "rmsnorm") {
+        test_RMSnorm(tensor_info);
+      }
     }
   } else {
     std::cerr << "Unknown mode: " << mode << "\n";
